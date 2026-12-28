@@ -112,10 +112,54 @@ import Testing
         #expect(reopened.document?.url.lastPathComponent == "b.md")
 
         // Past half of the next tab, it swaps; back past the first slot, it stays there.
-        #expect(TabBar.slot(from: 1, moved: 40, stride: 100, count: 4) == 1)
-        #expect(TabBar.slot(from: 1, moved: 60, stride: 100, count: 4) == 2)
-        #expect(TabBar.slot(from: 1, moved: 260, stride: 100, count: 4) == 3)
-        #expect(TabBar.slot(from: 1, moved: -500, stride: 100, count: 4) == 0)
+        let even: [CGFloat] = [96, 96, 96, 96]
+        #expect(TabBar.slot(from: 1, moved: 40, widths: even) == 1)
+        #expect(TabBar.slot(from: 1, moved: 60, widths: even) == 2)
+        #expect(TabBar.slot(from: 1, moved: 260, widths: even) == 3)
+        #expect(TabBar.slot(from: 1, moved: -500, widths: even) == 0)
+        // Of different widths: a narrow tab passes a wide one once its edge crosses the wide one's middle.
+        #expect(TabBar.slot(from: 0, moved: 150, widths: [90, 300]) == 0)
+        #expect(TabBar.slot(from: 0, moved: 160, widths: [90, 300]) == 1)
+        #expect(TabBar.slot(from: 1, moved: -160, widths: [300, 90]) == 0)
+    }
+
+    @Test func tabsAreAsWideAsTheirNamesUntilTheRoomRunsOut() {
+        #expect(TabBar.widths(names: [120, 260], in: 500) == [120, 260])
+        #expect(TabBar.widths(names: [500], in: 900) == [320], "Up to a comfortable size")
+        #expect(TabBar.widths(names: [120, 260, 300], in: 408) == [120, 140, 140], "The longest give way first")
+        #expect(TabBar.widths(names: [120, 260, 300], in: 100) == [84, 84, 84], "Never below the minimum: the bar scrolls")
+        #expect(TabBar.widths(names: [], in: 100) == [])
+    }
+
+    @Test func reorderingAndClosingStayInTheTabsOwnPane() throws {
+        let (folder, files) = try makeFiles(["a.md", "b.md", "c.md", "d.md", "e.md"])
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let suite = "dev.rheav.jullia.tabs.\(UUID().uuidString)"
+        let (model, defaults) = try makeModel(suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let workspace = model.workspace
+        func names(_ pane: Int) -> [String] { workspace.tabs(in: pane).map(\.name) }
+        func named(_ name: String) throws -> DocumentTab { try #require(workspace.tabs.first { $0.name == name }) }
+        for file in files { model.openFile(file, as: .permanent) }
+        workspace.setLayout(.two)
+        workspace.move(try named("b.md"), toPane: 1)
+        workspace.move(try named("c.md"), toPane: 1)
+        #expect(names(0) == ["d.md", "e.md"])
+        #expect(names(1) == ["a.md", "b.md", "c.md"])
+
+        workspace.move(try named("c.md"), toSlot: 0)
+        #expect(names(1) == ["c.md", "a.md", "b.md"])
+        workspace.move(try named("d.md"), toSlot: 9)
+        #expect(names(0) == ["e.md", "d.md"], "Past the end is the pane's last slot, not the next pane")
+        #expect(names(1) == ["c.md", "a.md", "b.md"])
+
+        workspace.closeTabsToRight(of: try named("e.md"))
+        #expect(names(0) == ["e.md"])
+        #expect(names(1) == ["c.md", "a.md", "b.md"], "The other pane's tabs are not to its right")
+        workspace.closeOthers(than: try named("a.md"))
+        #expect(names(0) == ["e.md"])
+        #expect(names(1) == ["a.md"])
+        #expect(workspace.panes.count == 2)
     }
 
     @Test func inASplitEachTabBelongsToItsPaneAndMovesBetweenThem() throws {

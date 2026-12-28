@@ -18,6 +18,13 @@ Jullia.md é um visualizador de Markdown e PDF nativo para macOS, feito em Swift
 
 - **PDF escuro** cobre a página inteira quando ela está girada e tem foto, e a foto fica no lugar certo.
 
+## Novidades da versão 0.20.0
+
+- **Abas em cima do painel delas**: com a tela dividida, cada painel tem a própria barra de abas, e a divisória sobe até o topo da janela. A aba faz o papel do cabeçalho, então os números e a linha que repetia o nome do arquivo saíram, e o documento ganhou altura.
+- **Nomes inteiros quando cabem**: a aba tem a largura do nome; faltando espaço, as mais longas encolhem primeiro.
+- **Arrastar para outro painel**: solte a aba em qualquer ponto do outro painel, que acende para mostrar o destino.
+- O seletor de layout e o botão do modo zen ficam no canto superior direito da janela. **Fechar outras** e **Fechar à direita** valem só para o painel da aba.
+
 ## Novidades da versão 0.18.0
 
 - **PDF escuro**: nos temas Polar e Ink, as páginas claras do PDF escurecem sem virar preto puro, e as cores do documento continuam dizendo o que diziam: vermelho segue vermelho, e um destaque amarelo segue amarelo. Páginas já escuras e fotos ficam como estão, e o arquivo nunca muda: impressão e **Salvar como PDF** saem com as páginas originais.
@@ -174,21 +181,21 @@ A sidebar mostra uma pasta por vez. Ao abrir um documento, ela vai para a pasta 
 
 Um clique num arquivo da sidebar o abre na **aba de prévia**, com o nome em itálico: o próximo arquivo clicado toma o lugar dela, então dá para folhear uma pasta sem acumular abas. A prévia vira uma aba fixa com um duplo clique (no arquivo ou na aba), ao destacar ou comentar, ao mudar de página no PDF ou ao rolar o Markdown. **Abrir em nova aba**, no menu do arquivo, e os arquivos abertos por **⌘O**, pelo Finder ou arrastados já abrem fixos. Um arquivo já aberto não é aberto de novo: o app vai para a aba dele.
 
-Cada aba guarda onde a leitura estava: página, posição e zoom no PDF, rolagem no Markdown. Arraste uma aba pela barra para mudar a ordem; sobre as abas, a janela fica parada, e o trecho vazio da barra continua movendo a janela. O menu da aba fecha as outras ou as da direita. As abas e a aba ativa são restauradas ao reabrir o app, se **Reabrir as pastas e as abas ao iniciar** estiver ligado em Ajustes → Geral; os documentos das abas que não estão na tela só são lidos quando você volta a elas.
+Cada aba guarda onde a leitura estava: página, posição e zoom no PDF, rolagem no Markdown. Arraste uma aba pela barra para mudar a ordem; sobre as abas, a janela fica parada, e o trecho vazio da barra continua movendo a janela. O menu da aba fecha as outras do painel ou as da direita. As abas e a aba ativa são restauradas ao reabrir o app, se **Reabrir as pastas e as abas ao iniciar** estiver ligado em Ajustes → Geral; os documentos das abas que não estão na tela só são lidos quando você volta a elas.
 
 ### Lado a lado
 
-Os botões de layout no fim da barra de abas (ou **Abas → Layout**, **⌥⌘1** a **⌥⌘5**) dividem a área de leitura em um painel, duas, três ou quatro colunas, ou numa grade 2×2. Ao ganhar painéis, cada painel novo recebe de volta as abas que já eram dele ou, se não tiver nenhuma, a próxima aba que não está na tela; ao perder, as abas dos painéis que saem passam para o último. Arraste as divisórias para mudar o tamanho dos painéis; o tamanho e o layout voltam na próxima abertura.
+Os botões de layout no canto superior direito da janela (ou **Abas → Layout**, **⌥⌘1** a **⌥⌘5**) dividem a área de leitura em um painel, duas, três ou quatro colunas, ou numa grade 2×2. Ao ganhar painéis, cada painel novo recebe de volta as abas que já eram dele ou, se não tiver nenhuma, a próxima aba que não está na tela; ao perder, as abas dos painéis que saem passam para o último. Arraste as divisórias para mudar o tamanho dos painéis; o tamanho e o layout voltam na próxima abertura.
 
-Clique em qualquer ponto de um painel para focá-lo: o painel focado tem o número e o filete em verde, e a sidebar de comentários, o chat, os menus e os atalhos de zoom agem nele. Clicar numa aba que já está num painel foca esse painel. **Abrir ao lado**, no menu de um arquivo da sidebar ou de uma aba, abre o documento num painel novo à direita.
+Clique em qualquer ponto de um painel para focá-lo: o painel focado tem a aba contornada e o filete em verde, e a sidebar de comentários, o chat, os menus e os atalhos de zoom agem nele. Clicar numa aba que já está num painel foca esse painel. **Abrir ao lado**, no menu de um arquivo da sidebar ou de uma aba, abre o documento num painel novo à direita.
 
-Com a tela dividida, cada aba pertence a um painel. A barra mostra as abas de cada painel juntas, na ordem dos painéis, com o número do painel em cada uma (mais apagado nas que não estão na tela) e uma linha fina entre um grupo e outro. Um clique numa aba a mostra no painel dela, seja qual for o painel focado, então dá para alternar dois documentos num painel e outros no outro. Um arquivo aberto entra no grupo do painel focado, e **⇧⌘]** / **⇧⌘[** passam só pelas abas do painel focado. Para mudar uma aba de painel, arraste-a na barra para dentro do grupo do outro painel (o número muda durante o arraste, e o painel troca quando você solta) ou use **Mover para o painel** no menu da aba. Ao fechar uma aba, o painel mostra outra do mesmo grupo; um painel que fica sem abas fecha, e as abas de um painel fechado pelo ✕ passam para o painel vizinho. Voltar a um painel só junta todas as abas, e dividir de novo devolve a cada painel as suas.
+Com a tela dividida, cada aba pertence a um painel. As abas de cada painel ficam em cima dele, e a aba em exibição tem fundo e contorno. Um clique numa aba a mostra no painel dela, seja qual for o painel focado, então dá para alternar dois documentos num painel e outros no outro. Um arquivo aberto entra no painel focado, e **⇧⌘]** / **⇧⌘[** passam só pelas abas do painel focado. Para mudar uma aba de painel, arraste-a até o outro painel, que acende, e solte, ou use **Mover para o painel** no menu da aba. Ao fechar uma aba, o painel mostra outra das suas; um painel que fica sem abas fecha, e as abas de um painel fechado pelo ✕ passam para o painel vizinho. Voltar a um painel só junta todas as abas, e dividir de novo devolve a cada painel as suas.
 
-Também dá para arrastar um arquivo da sidebar até a área de leitura: o destaque verde mostra onde ele vai entrar. No meio de um painel, o arquivo substitui o que está nele (a aba anterior continua na barra); na metade esquerda ou direita, abre num painel novo daquele lado, até quatro. Com quatro painéis, ou na grade, o painel inteiro é o destino. Um arquivo que já está num painel não é duplicado: o painel dele é focado. O ✕ do cabeçalho fecha o painel, não a aba. Um mesmo arquivo aparece em um painel por vez.
+Também dá para arrastar um arquivo da sidebar até a área de leitura: o destaque verde mostra onde ele vai entrar. No meio de um painel, o arquivo substitui o que está nele (a aba anterior continua na barra); na metade esquerda ou direita, abre num painel novo daquele lado, até quatro. Com quatro painéis, ou na grade, o painel inteiro é o destino. Um arquivo que já está num painel não é duplicado: o painel dele é focado. O ✕ no fim da barra fecha o painel, não as abas. Um mesmo arquivo aparece em um painel por vez.
 
 ### Modo zen
 
-O botão de visor no fim da barra de abas, o menu **Visualizar → Modo zen** ou **⌃⌘Z** deixam na tela só os documentos: somem as sidebars, as barras recolhidas, as abas, o seletor de layout, os cabeçalhos dos painéis, a barra do PDF e os botões da janela. A transparência da janela continua como nos Ajustes e aparece em volta das páginas do PDF. No modo lado a lado, uma linha fina continua separando os painéis e ainda pode ser arrastada. Para sair, use **Esc**, **⌃⌘Z** ou o ✕ discreto no canto superior direito, que acende sob o ponteiro; um aviso lembra disso por dois segundos ao entrar.
+O botão de visor no canto superior direito, o menu **Visualizar → Modo zen** ou **⌃⌘Z** deixam na tela só os documentos: somem as sidebars, as barras recolhidas, as abas, o seletor de layout, a barra do PDF e os botões da janela. A transparência da janela continua como nos Ajustes e aparece em volta das páginas do PDF. No modo lado a lado, uma linha fina continua separando os painéis e ainda pode ser arrastada. Para sair, use **Esc**, **⌃⌘Z** ou o ✕ discreto no canto superior direito, que acende sob o ponteiro; um aviso lembra disso por dois segundos ao entrar.
 
 Destacar, copiar, zoom e a troca de abas por atalho continuam funcionando. **Comentar** e **Conversar sobre trecho** saem do zen e abrem o painel. Ao sair, tudo volta como estava, inclusive um comentário ou pergunta em edição. O app sempre abre fora do zen.
 
@@ -327,7 +334,7 @@ Até a versão 0.2.0, o projeto se chamava **Marknord**. Na primeira abertura co
 
 ## Limitações atuais
 
-- Uma janela principal, sem edição de Markdown. Abas não podem ser arrastadas para reordenar.
+- Uma janela principal, sem edição de Markdown.
 - A busca da sidebar procura nomes de arquivos; não indexa o conteúdo das pastas.
 - Imagens locais são renderizadas. Imagens remotas aparecem como texto alternativo, sem download automático.
 - Blocos de código usam fonte monoespaçada, sem realce de sintaxe por linguagem.

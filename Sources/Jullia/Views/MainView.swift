@@ -3,11 +3,13 @@ import JulliaCore
 import SwiftUI
 
 enum Layout {
-    /// The strip along the top that holds the traffic lights and the path; panels start below it.
+    /// The strip along the top that holds the traffic lights and the tabs; panels start below it.
     static let topBar: CGFloat = 50
     static let filesWidth: CGFloat = 264
     static let filesRail: CGFloat = 52
     static let commentsRail: CGFloat = 44
+    /// The layout and zen buttons in the window's top right corner, with their margin.
+    static let windowControls: CGFloat = 180
     /// The right panel's width, the same for comments, chat and outline: the chat's, the widest, in a roomy window,
     /// and no narrower than the comments header fits on one line.
     static let inspectorWidths: ClosedRange<CGFloat> = 312...360
@@ -50,7 +52,7 @@ struct MainView: View {
             .windowTint(around: filesInsets, theme: theme, glass: windowGlass)
             .zenHidden(zen, alignment: .leading)
 
-            DocumentColumn(theme: theme)
+            DocumentColumn(theme: theme, controlsReserve: controlsReserve)
                 .frame(minWidth: 420, maxWidth: .infinity)
                 .windowTint(around: EdgeInsets(), theme: theme, glass: windowGlass)
 
@@ -80,6 +82,19 @@ struct MainView: View {
             }
         }
         .animation(.easeInOut(duration: 0.35), value: model.zenHint)
+        .overlay(alignment: .topTrailing) {
+            if !zen, !model.workspace.tabs.isEmpty {
+                // Above the comments panel, and in the same place when it is folded.
+                HStack(spacing: 8) {
+                    LayoutPicker(theme: theme)
+                    ZenButton(theme: theme)
+                }
+                .frame(height: 32)
+                .padding(.top, 2)
+                .padding(.trailing, PanelMetrics.gap)
+                .transition(.opacity)
+            }
+        }
         .overlay(alignment: .topTrailing) {
             if zen {
                 ZenExitButton(theme: theme)
@@ -113,6 +128,12 @@ struct MainView: View {
         .onChange(of: model.document?.composing) { if model.document?.composing != nil { model.revealComments() } }
     }
 
+    /// How much of the reading area's top the window's controls cover: none over the open comments panel.
+    private var controlsReserve: CGFloat {
+        guard model.document != nil else { return Layout.windowControls }
+        return model.commentsCollapsed ? Layout.windowControls - Layout.commentsRail - PanelMetrics.gap : 0
+    }
+
     private var anyGlass: Bool {
         !reduceTransparency && [settings.windowGlass, settings.filesGlass, settings.commentsGlass].contains { $0.isOn }
     }
@@ -123,44 +144,24 @@ struct MainView: View {
     }
 }
 
-/// The middle column: the tabs in the top strip, over the document.
+/// The middle column: the panes, each with its tabs over its document.
 struct DocumentColumn: View {
     let theme: Theme
+    let controlsReserve: CGFloat
     @Environment(AppModel.self) private var model
-    @Environment(AppSettings.self) private var settings
 
     var body: some View {
-        VStack(spacing: 0) {
-            if !model.zen {
-                topBar
-                    .transition(.move(edge: .top).combined(with: .opacity))
-            }
-            if model.workspace.tabs.isEmpty {
+        if model.workspace.tabs.isEmpty {
+            VStack(spacing: 0) {
+                if !model.zen {
+                    Color.clear.contentShape(Rectangle()).gesture(WindowDragGesture())
+                        .frame(height: Layout.topBar)
+                }
                 EmptyState(theme: theme)
-            } else {
-                PaneGrid(theme: theme)
             }
-        }
-    }
-
-    private var topBar: some View {
-        HStack(spacing: 8) {
-            if !model.workspace.tabs.isEmpty {
-                TabBar(theme: theme)
-                LayoutPicker(theme: theme)
-                ZenButton(theme: theme)
-            }
-            Spacer(minLength: 0)
-        }
-        // Clear of the traffic lights when the file panel is folded to its rail.
-        .padding(.leading, model.filesCollapsed ? 28 : 10)
-        .padding(.trailing, 12)
-        // Centred on the traffic lights' row rather than on the whole strip.
-        .frame(height: 32)
-        .padding(.top, 2)
-        .frame(height: Layout.topBar, alignment: .top)
-        .background {
-            Color.clear.contentShape(Rectangle()).gesture(WindowDragGesture())
+        } else {
+            // Clear of the traffic lights when the file panel is folded to its rail.
+            PaneGrid(theme: theme, leading: model.filesCollapsed ? 28 : 10, trailing: controlsReserve)
         }
     }
 }

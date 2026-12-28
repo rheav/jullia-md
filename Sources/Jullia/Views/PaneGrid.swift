@@ -2,13 +2,26 @@ import AppKit
 import JulliaCore
 import SwiftUI
 
+/// What surrounds a pane's tab bar: room kept clear at its ends, and whether it is in the window's title bar, whose
+/// empty stretches drag the window.
+struct PaneBarInsets {
+    var leading: CGFloat = 4
+    var trailing: CGFloat = 0
+    var movesWindow = true
+}
+
 /// The reading area divided into the workspace's panes: columns side by side, or a 2×2 grid, with dividers to drag.
+/// It reaches the top of the window, so the dividers part the tabs as well as the documents.
 struct PaneGrid: View {
     let theme: Theme
+    /// Kept clear in the top bars: the traffic lights on the left, the layout controls on the right.
+    let leading: CGFloat
+    let trailing: CGFloat
     @Environment(AppModel.self) private var model
     /// Sizes while a divider is being dragged; saved to the workspace when the drag ends.
     @State private var dragging: [Double]?
     @State private var dragStart: [Double]?
+    @State private var tabDrag = TabDrag()
 
     /// The gap between panes, with the divider line in its middle.
     static let gap: CGFloat = 9
@@ -23,6 +36,14 @@ struct PaneGrid: View {
                 columns(in: proxy.size)
             }
         }
+        .overlay { TabDragOverlay(theme: theme) }
+        .coordinateSpace(.named(TabDrag.space))
+        .background(WindowMoveLock(locked: tabDrag.holdsWindow || dragging != nil))
+        .environment(tabDrag)
+    }
+
+    private func topBar(first: Bool, last: Bool) -> PaneBarInsets {
+        PaneBarInsets(leading: first ? leading : 4, trailing: last ? trailing : 0)
     }
 
     // MARK: Columns
@@ -33,7 +54,7 @@ struct PaneGrid: View {
         let usable = max(0, size.width - Self.gap * CGFloat(panes.count - 1))
         return HStack(spacing: 0) {
             ForEach(Array(panes.enumerated()), id: \.element.id) { index, pane in
-                PaneView(paneID: pane.id, theme: theme)
+                PaneView(paneID: pane.id, bar: topBar(first: index == 0, last: index == panes.count - 1), theme: theme)
                     .frame(width: usable * fractions[index])
                 if index < panes.count - 1 {
                     DividerHandle(axis: .vertical, theme: theme) { translation in
@@ -85,9 +106,9 @@ struct PaneGrid: View {
         }
         return VStack(spacing: 0) {
             HStack(spacing: 0) {
-                PaneView(paneID: panes[0].id, theme: theme).frame(width: width * split[0])
+                PaneView(paneID: panes[0].id, bar: topBar(first: true, last: false), theme: theme).frame(width: width * split[0])
                 columnDivider.frame(width: Self.gap)
-                PaneView(paneID: panes[1].id, theme: theme)
+                PaneView(paneID: panes[1].id, bar: topBar(first: false, last: true), theme: theme)
             }
             .frame(height: height * split[1])
             DividerHandle(axis: .horizontal, theme: theme) { translation in
@@ -97,9 +118,9 @@ struct PaneGrid: View {
             }
             .frame(height: Self.gap)
             HStack(spacing: 0) {
-                PaneView(paneID: panes[2].id, theme: theme).frame(width: width * split[0])
+                PaneView(paneID: panes[2].id, bar: PaneBarInsets(movesWindow: false), theme: theme).frame(width: width * split[0])
                 columnDivider.frame(width: Self.gap)
-                PaneView(paneID: panes[3].id, theme: theme)
+                PaneView(paneID: panes[3].id, bar: PaneBarInsets(movesWindow: false), theme: theme)
             }
         }
     }
@@ -122,7 +143,9 @@ private struct DividerHandle: View {
     let theme: Theme
     let onDrag: (Double) -> Void
     let onEnd: () -> Void
+    @Environment(TabDrag.self) private var tabDrag
     @State private var hovering = false
+    @State private var id = UUID()
 
     var body: some View {
         ZStack {
@@ -132,7 +155,11 @@ private struct DividerHandle: View {
                 .frame(width: axis == .vertical ? (hovering ? 2 : 1) : nil, height: axis == .horizontal ? (hovering ? 2 : 1) : nil)
         }
         .pointerStyle(axis == .vertical ? .columnResize : .rowResize)
-        .onHover { hovering = $0 }
+        .onHover {
+            hovering = $0
+            tabDrag.setHold($0, by: id)
+        }
+        .onDisappear { tabDrag.setHold(false, by: id) }
         .gesture(
             DragGesture(minimumDistance: 1, coordinateSpace: .global)
                 .onChanged { value in
@@ -143,20 +170,21 @@ private struct DividerHandle: View {
     }
 }
 
-/// One pane: a header when the window is split, the document of its tab (or a choice of tabs), and a click anywhere
-/// in it focuses it.
+/// One pane: its tabs, the document of the one it shows (or a choice of tabs), and a click anywhere in it focuses it.
 struct PaneView: View {
     let paneID: Pane.ID
+    let bar: PaneBarInsets
     let theme: Theme
     @Environment(AppModel.self) private var model
+    @Environment(TabDrag.self) private var tabDrag
 
     var body: some View {
         let workspace = model.workspace
         if let index = workspace.panes.firstIndex(where: { $0.id == paneID }) {
             let tab = workspace.tab(workspace.panes[index].tabID)
             VStack(spacing: 0) {
-                if workspace.panes.count > 1, !model.zen {
-                    PaneHeader(index: index, tab: tab, focused: workspace.focusedPane == index, theme: theme)
+                if !model.zen {
+                    TabBar(index: index, paneID: paneID, insets: bar, theme: theme)
                 }
                 if let document = tab?.document {
                     DocumentReader(document: document, theme: theme)
@@ -165,6 +193,7 @@ struct PaneView: View {
                     EmptyPane(index: index, theme: theme)
                 }
             }
+            .tabDropTarget(paneID, in: tabDrag)
             .background(PaneFocusMonitor { [weak workspace] in workspace?.focus(index) })
             .overlay {
                 PaneDropTarget(
@@ -276,57 +305,6 @@ final class DropTargetView: NSView {
         // After the drag session returns: the drop rebuilds the panes, this view included.
         DispatchQueue.main.async { [onDrop] in onDrop(url, side) }
         return true
-    }
-}
-
-/// A split pane's title: its number (as on its tab), the file, and ✕ to close the pane.
-private struct PaneHeader: View {
-    let index: Int
-    let tab: DocumentTab?
-    let focused: Bool
-    let theme: Theme
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        HStack(spacing: 6) {
-            PaneNumber(number: index + 1, active: focused, theme: theme)
-            if let tab {
-                Image(systemName: tab.isPDF ? "doc.richtext" : "doc.text")
-                    .font(.system(size: 11))
-                    .foregroundStyle(focused ? theme.accent.color : theme.secondaryText.color)
-                Text(tab.name)
-                    .italic(tab.isPreview)
-                    .fontWeight(focused ? .semibold : .regular)
-                    .foregroundStyle(focused ? theme.heading.color : theme.secondaryText.color)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .help(tab.url.path)
-            } else {
-                Text("Painel vazio").foregroundStyle(theme.secondaryText.color)
-            }
-            Spacer(minLength: 4)
-            Button {
-                model.workspace.closePane(index)
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 8.5, weight: .bold))
-                    .frame(width: 18, height: 18)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(theme.secondaryText.color)
-            .help("Fechar painel (a aba continua aberta)")
-        }
-        .font(.system(size: 12))
-        .padding(.horizontal, 10)
-        .frame(height: 30)
-        .contentShape(Rectangle())
-        .simultaneousGesture(TapGesture(count: 2).onEnded { if let tab { model.workspace.pin(tab) } })
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(focused ? theme.accent.color.opacity(0.8) : theme.rule.color)
-                .frame(height: focused ? 2 : 1)
-        }
     }
 }
 

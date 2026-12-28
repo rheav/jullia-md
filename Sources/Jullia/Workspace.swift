@@ -150,6 +150,11 @@ final class Workspace {
         min(tab.home, panes.count - 1)
     }
 
+    /// The tabs that belong to a pane, in their order.
+    func tabs(in pane: Int) -> [DocumentTab] {
+        tabs.filter { group(of: $0) == pane }
+    }
+
     // MARK: Opening and selecting
 
     /// Opens `url` in a tab, reusing the one that already has it, and shows it.
@@ -234,7 +239,7 @@ final class Workspace {
 
     /// The tab after (or before) the focused one among the focused pane's tabs, wrapping around.
     func selectAdjacentTab(_ offset: Int) {
-        let own = tabs.filter { group(of: $0) == focusedPane }
+        let own = tabs(in: focusedPane)
         guard !own.isEmpty else { return }
         let current = focusedTab.flatMap { focused in own.firstIndex { $0.id == focused.id } } ?? 0
         select(own[(current + offset + own.count) % own.count])
@@ -253,6 +258,13 @@ final class Workspace {
         guard from != to || group != self.group(of: tab) else { return }
         if group != self.group(of: tab) { tab.home = group }
         onChange()
+    }
+
+    /// Puts a tab at another place among its own pane's tabs.
+    func move(_ tab: DocumentTab, toSlot slot: Int) {
+        let own = tabs(in: group(of: tab))
+        guard let first = tabs.firstIndex(where: { $0.id == own.first?.id }) else { return }
+        move(tab, to: first + min(max(slot, 0), own.count - 1))
     }
 
     /// Moves a tab to the end of another pane's tabs and shows it there.
@@ -310,14 +322,17 @@ final class Workspace {
         onChange()
     }
 
+    /// Closes the other tabs of its pane.
     func closeOthers(than tab: DocumentTab) {
-        for other in tabs where other.id != tab.id { close(other) }
+        for other in tabs(in: group(of: tab)) where other.id != tab.id { close(other) }
         select(tab)
     }
 
+    /// Closes the tabs after it in its pane's bar.
     func closeTabsToRight(of tab: DocumentTab) {
-        guard let index = tabs.firstIndex(where: { $0.id == tab.id }) else { return }
-        for other in tabs[(index + 1)...] { close(other) }
+        let own = tabs(in: group(of: tab))
+        guard let index = own.firstIndex(where: { $0.id == tab.id }) else { return }
+        for other in own[(index + 1)...] { close(other) }
     }
 
     // MARK: Panes
